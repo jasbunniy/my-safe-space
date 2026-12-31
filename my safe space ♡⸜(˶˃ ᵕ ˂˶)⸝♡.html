@@ -1,0 +1,185 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>my safe space ♡⸜(˶˃ ᵕ ˂˶)⸝♡</title>
+<meta name="claude:search" content="A milky white safe space with drifting pink strawberries and small baby blue clouds floating all over. Type affirmations in a futuristic font, each gets its own cloud, and play a soft dreamy synth tune.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap">
+<style>
+/* Layout: title and controls on top, a sky below where small clouds roam, berries behind */
+:root{--milk:#fdfaf3;--cloud:#cbe6fa;--grey:#5d5f68;--white:#fff;
+  --font:'Orbitron','Eurostile','Trebuchet MS',system-ui,sans-serif;color-scheme:light}
+body{background:var(--milk);color:var(--grey);font-family:var(--font);overflow-x:hidden}
+#berries{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.berry{position:absolute;top:0;left:0;will-change:transform}
+main{position:relative;z-index:1;padding-block:32px 24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));text-align:center}
+h1{margin:0 0 10px;font-weight:700;font-size:clamp(1.4rem,5.5vw,2.5rem);line-height:1.5}
+h1 span{display:inline-block;white-space:nowrap}
+p{margin:0 0 18px;font-size:.85rem;line-height:1.6}
+form{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:560px;margin:0 auto}
+input{flex:1 1 220px;min-width:0;font:500 .85rem var(--font);color:var(--grey);background:var(--white);
+  border:2px solid var(--cloud);border-radius:999px;padding:12px 20px}
+input::placeholder{color:#8b8d95}
+button{font:500 .8rem var(--font);color:var(--grey);cursor:pointer;border:0;border-radius:999px}
+.add{background:var(--cloud);padding:12px 22px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pill{background:var(--white);border:2px solid var(--cloud);padding:7px 16px;font-size:.72rem}
+button:focus-visible,input:focus-visible{outline:3px solid var(--grey);outline-offset:2px}
+#sky{position:relative;margin:14px 0 0;padding:0;list-style:none;min-height:360px}
+.cloud{position:absolute;top:0;left:0;width:172px;min-height:112px;display:flex;align-items:center;justify-content:center;
+  filter:drop-shadow(0 5px 8px rgba(110,160,200,.25))}
+.cloud svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--cloud);opacity:.7}
+.cloud span{position:relative;padding:32px 24px 24px;font-size:.72rem;font-weight:500;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.cloud button{position:absolute;top:14px;right:18px;width:22px;height:22px;padding:0;background:rgba(255,255,255,.75);line-height:1}
+</style>
+
+<div id="berries" aria-hidden="true"></div>
+<main>
+  <h1>my safe space <span>♡⸜(˶˃ ᵕ ˂˶)⸝♡</span></h1>
+  <p>Write something kind to yourself and give it a cloud.</p>
+  <form id="form">
+    <input id="text" maxlength="120" placeholder="I am doing my best" aria-label="Your affirmation" autocomplete="off">
+    <button class="add" type="submit">Add cloud</button>
+  </form>
+  <div class="controls">
+    <button class="pill" id="music" type="button" aria-pressed="false">♫ Play music</button>
+    <button class="pill" id="motion" type="button"></button>
+  </div>
+  <ul id="sky"></ul>
+</main>
+
+<script>
+const KEY='strawberry-clouds';
+let list=['I am enough','Good things are coming','I can take it one step at a time'];
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))list=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}};
+
+const cloudSVG='<svg viewBox="0 0 200 130" preserveAspectRatio="none" aria-hidden="true"><path d="M45 115C20 120 2 100 12 80C-2 62 12 40 35 42C35 18 68 6 88 24C102 0 148 2 156 34C182 26 202 50 188 70C204 88 190 118 162 112C150 130 118 130 104 117C88 132 58 130 45 115Z"/></svg>';
+const sky=document.getElementById('sky');
+let clouds=[];
+const rand=(a,b)=>a+Math.random()*(b-a);
+const place=c=>{c.el.style.transform='translate('+c.x+'px,'+c.y+'px)'};
+function makeCloud(text){
+  const el=document.createElement('li');el.className='cloud';
+  el.innerHTML=cloudSVG+'<span></span><button type="button" aria-label="Remove this cloud">×</button>';
+  el.querySelector('span').textContent=text;
+  const c={el,text,x:0,y:0,vx:(Math.random()<.5?-1:1)*rand(12,28),vy:(Math.random()<.5?-1:1)*rand(8,20),held:false};
+  el.onpointerenter=el.onfocusin=()=>c.held=true;
+  el.onpointerleave=el.onfocusout=()=>c.held=false;
+  el.querySelector('button').onclick=()=>{
+    const i=clouds.indexOf(c);clouds.splice(i,1);list.splice(i,1);el.remove();save();size();
+  };
+  sky.appendChild(el);
+  return c;
+}
+function size(){
+  const cols=Math.max(1,Math.floor(sky.clientWidth/180));
+  const room=innerHeight-sky.offsetTop-30;
+  sky.style.height=Math.max(360,room,Math.ceil(clouds.length/cols)*135)+'px';
+  for(const c of clouds)clamp(c);
+}
+function clamp(c){
+  const w=sky.clientWidth-c.el.offsetWidth,h=sky.clientHeight-c.el.offsetHeight;
+  if(c.x<=0){c.x=0;c.vx=Math.abs(c.vx)}else if(c.x>=w){c.x=Math.max(0,w);c.vx=-Math.abs(c.vx)}
+  if(c.y<=0){c.y=0;c.vy=Math.abs(c.vy)}else if(c.y>=h){c.y=Math.max(0,h);c.vy=-Math.abs(c.vy)}
+  place(c);
+}
+function scatter(){
+  size();
+  const cols=Math.max(1,Math.floor(sky.clientWidth/180));
+  const rows=Math.max(1,Math.ceil(clouds.length/cols));
+  const cw=sky.clientWidth/cols,ch=sky.clientHeight/rows;
+  clouds.forEach((c,i)=>{
+    c.x=(i%cols)*cw+rand(0,Math.max(0,cw-172));
+    c.y=Math.floor(i/cols)*ch+rand(0,Math.max(0,ch-125));
+    clamp(c);
+  });
+}
+clouds=list.map(makeCloud);
+scatter();
+document.getElementById('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const input=document.getElementById('text'),v=input.value.trim();
+  if(!v)return;
+  const c=makeCloud(v);clouds.unshift(c);list.unshift(v);save();size();
+  c.x=rand(0,Math.max(0,sky.clientWidth-172));c.y=rand(0,60);clamp(c);
+  input.value='';input.focus();
+});
+
+const berrySVG='<svg viewBox="0 0 60 70" width="100%"><path d="M30 68C16 62 3 42 5 27C7 14 20 14 30 19C40 14 53 14 55 27C57 42 44 62 30 68Z" fill="#f7a1c0"/>'+
+  '<path d="M30 20L14 24L20 15L9 11L24 11L30 3L36 11L51 11L40 15L46 24Z" fill="#6fae6a"/>'+
+  '<g fill="#fff3d6">'+[[17,31],[30,29],[43,31],[23,41],[37,41],[17,45],[43,45],[30,51],[24,57],[36,57]].map(p=>'<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="1.4" ry="2.2"/>').join('')+'</g></svg>';
+const layer=document.getElementById('berries');
+const count=Math.max(18,Math.min(42,Math.round(innerWidth*innerHeight/26000)));
+const berries=Array.from({length:count},()=>{
+  const el=document.createElement('div');el.className='berry';
+  const s=rand(26,58);el.style.width=s+'px';el.innerHTML=berrySVG;
+  layer.appendChild(el);
+  return{el,size:s,x:Math.random(),y:Math.random(),speed:rand(14,38),sway:rand(10,40),phase:rand(0,6.3)};
+});
+let t=0,last=null;
+let moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(dt){
+  const w=innerWidth,h=innerHeight;t+=dt;
+  for(const b of berries){
+    b.y+=b.speed*dt/(h+b.size*2);
+    if(b.y>1){b.y-=1;b.x=Math.random()}
+    b.el.style.transform='translate('+(b.x*(w-b.size)+Math.sin(t*.8+b.phase)*b.sway)+'px,'+(b.y*(h+b.size*2)-b.size*1.5)+'px) rotate('+Math.sin(t+b.phase)*18+'deg)';
+  }
+  for(const c of clouds){
+    if(c.held)continue;
+    c.x+=c.vx*dt;c.y+=c.vy*dt;clamp(c);
+  }
+}
+function frame(now){
+  const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;
+  if(moving)draw(dt);
+  requestAnimationFrame(frame);
+}
+const btn=document.getElementById('motion');
+const label=()=>{btn.textContent=moving?'Pause movement':'Start movement'};
+btn.onclick=()=>{moving=!moving;label()};
+addEventListener('resize',()=>{size();draw(0)});
+
+/* Original dreamy synth loop, made in the browser */
+let ac,master,echo,timer,nextTime=0,step=0,playing=false;
+const chords=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,64]];
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function note(m,when,len,vol,type,out){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=hz(m);
+  g.gain.setValueAtTime(0,when);
+  g.gain.linearRampToValueAtTime(vol,when+Math.min(.6,len*.2));
+  g.gain.exponentialRampToValueAtTime(.001,when+len);
+  o.connect(g);g.connect(master);if(out)g.connect(out);
+  o.start(when);o.stop(when+len+.05);
+}
+function schedule(){
+  if(nextTime<ac.currentTime)nextTime=ac.currentTime+.05;
+  while(nextTime<ac.currentTime+1.5){
+    const chord=chords[Math.floor(step/8)%4];
+    if(step%8===0){chord.forEach(m=>note(m,nextTime,4.6,.045,'sine'));note(chord[0]-12,nextTime,4.2,.09,'sine')}
+    note(chord[[0,1,2,3,2,1,3,2][step%8]]+12,nextTime,1.3,.06,'triangle',echo);
+    nextTime+=.5;step++;
+  }
+}
+const musicBtn=document.getElementById('music');
+musicBtn.onclick=()=>{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){musicBtn.textContent='Music not supported here';return}
+  if(!ac){
+    ac=new AC();master=ac.createGain();master.connect(ac.destination);
+    echo=ac.createDelay();echo.delayTime.value=.375;
+    const fb=ac.createGain();fb.gain.value=.35;echo.connect(fb);fb.connect(echo);echo.connect(master);
+  }
+  playing=!playing;
+  if(playing){ac.resume();master.gain.value=1;schedule();timer=setInterval(schedule,400)}
+  else{clearInterval(timer);ac.suspend()}
+  musicBtn.textContent=playing?'♫ Pause music':'♫ Play music';
+  musicBtn.setAttribute('aria-pressed',playing);
+};
+
+label();draw(0);requestAnimationFrame(frame);
+if(document.fonts)document.fonts.ready.then(scatter);
+</script>
+
+</body></html>
